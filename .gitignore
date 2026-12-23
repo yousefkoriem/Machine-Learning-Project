@@ -1,0 +1,34 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv/
+
+# Environment variables (keep *.env.example tracked)
+.env
+notebooks/.env
+app/.env
+
+# Datasets (raw and processed PaySim files)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Large trained model artifacts
+models/artifacts/*.joblib
+models/artifacts/*.pkl
+!models/artifacts/.gitkeep
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
