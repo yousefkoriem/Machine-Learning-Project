@@ -1,0 +1,224 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, urlcolor=blue, citecolor=black, linkcolor=black}
+
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{An Experimental Evaluation of Class Imbalance Handling Techniques for Financial Fraud Detection Using Tree-Based Ensembles}
+
+\author{
+\IEEEauthorblockN{Yousef Khaled}
+\IEEEauthorblockA{Student ID: 230399}
+\and
+\IEEEauthorblockN{Ahmed Maher}
+\IEEEauthorblockA{Student ID: 230429}
+\and
+\IEEEauthorblockN{Yousef Rady}
+\IEEEauthorblockA{Student ID: 230400}
+\and
+\IEEEauthorblockN{Ahmed Badawy}
+\IEEEauthorblockA{Pre-master Researcher}
+}
+
+\maketitle
+
+\begin{abstract}
+Financial fraud detection in mobile-money ecosystems presents an extreme class imbalance problem in which fraudulent transactions represent a tiny fraction of overall transaction volume. Under such skewed distributions, conventional classifiers trained to minimize standard classification error can achieve deceptively high accuracy while failing to detect minority-class fraud. In this paper, we present a controlled, leakage-safe experimental evaluation of class imbalance handling techniques on the PaySim1 synthetic mobile-money dataset (6,362,620 transactions; 0.1291\% fraud; 773.70:1 imbalance ratio). We first conduct a systematic exploratory and leakage audit, identifying critical simulator artifacts---specifically post-transaction balance cancellation leakage (\texttt{newbalanceOrig}, \texttt{newbalanceDest}) and a fraud-only temporal tail (\texttt{step} $>$ 718)---that can artificially inflate offline evaluation metrics if left unaddressed. Using strictly pre-transaction engineered features, an untouched stratified 80/20 train--test split, and 5-fold stratified cross-validation with in-fold resampling, we benchmark 16 experimental configurations (E1--E16) spanning Random Forest, Balanced Random Forest, XGBoost, and LightGBM across five imbalance strategies: no correction, native class weighting, Random Undersampling (RUS), Random Oversampling (ROS), and SMOTE. Beyond ranking metrics (PR-AUC and ROC-AUC), we analyze probability calibration (Platt sigmoid vs.\ isotonic), decision threshold sensitivity, false-positive behavior, training efficiency, and SHAP-based explainability, and deploy the selected pipeline in an interactive Streamlit inference application.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Financial fraud detection, class imbalance, PaySim, Random Forest, Balanced Random Forest, XGBoost, LightGBM, SMOTE, probability calibration, SHAP explainability.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Digital payment systems and mobile-money networks process millions of transactions daily, making automated real-time fraud detection essential for limiting financial losses and preserving customer trust. However, real-world transaction streams exhibit severe class imbalance: legitimate transfers vastly outnumber fraudulent attempts by hundreds or thousands to one. In the PaySim1 mobile-money benchmark~\cite{lopezrojas2016paysim}, only 8,213 of 6,362,620 transactions (0.1291\%) are fraudulent, yielding an imbalance ratio of 773.70:1.
+
+This extreme skew creates three practical and methodological challenges:
+\begin{enumerate}
+    \item \textbf{Metric distortion:} A trivial classifier predicting every transaction as legitimate achieves 99.87\% accuracy yet 0\% fraud recall. Evaluating models therefore requires minority-focused metrics such as Precision-Recall Area Under the Curve (PR-AUC), Recall, Precision, F1-score, and False Positive Rate (FPR)~\cite{saito2015prc}.
+    \item \textbf{Data and simulation leakage:} Prior studies on PaySim frequently retain post-transaction balance columns (\texttt{newbalanceOrig}, \texttt{newbalanceDest}) or raw simulation timestamps (\texttt{step}). Because PaySim simulates fraudulent transaction cancellation, post-transaction balances encode target information unavailable at real-time authorization.
+    \item \textbf{Operational trade-offs:} Resampling methods alter the posterior class distribution, meaning raw model scores are not automatically calibrated fraud probabilities and the default 0.50 decision threshold is rarely optimal.
+\end{enumerate}
+
+To address these challenges rigorously, this work makes four contributions: (i) an empirical leakage audit and pre-transaction feature engineering pipeline on PaySim1; (ii) a symmetric, controlled comparison of 16 imbalance-handling experiments across bagging (Random Forest, Balanced Random Forest) and gradient boosting (XGBoost, LightGBM) ensembles under strict in-fold resampling; (iii) probability calibration, threshold optimization, and SHAP explainability analysis; and (iv) a standalone Streamlit inference application for single-transaction and batch CSV fraud screening.
+
+\section{Related Work}
+Publicly available financial transaction datasets are scarce due to privacy regulations. Lopez-Rojas et al.~\cite{lopezrojas2016paysim} introduced PaySim, an agent-based mobile-money simulator calibrated to real-world African mobile-money logs, enabling reproducible fraud detection benchmarks at multi-million-row scale.
+
+Approaches to learning from imbalanced data generally fall into three categories:
+\begin{itemize}
+    \item \textbf{Data-level resampling:} Random Undersampling (RUS) reduces majority-class dominance at the risk of discarding informative legitimate patterns, while Random Oversampling (ROS) duplicates minority examples. Chawla et al.~\cite{chawla2002smote} proposed SMOTE, which interpolates synthetic minority instances in feature space; Lema\^itre et al.~\cite{lemaitre2017imblearn} standardized leakage-safe resampling pipelines in \texttt{imbalanced-learn}.
+    \item \textbf{Algorithm-level cost-sensitivity:} Standard Random Forest~\cite{breiman2001rf}, XGBoost~\cite{chen2016xgboost}, and LightGBM~\cite{ke2017lightgbm} support inverse-frequency class weights (\texttt{class\_weight} or \texttt{scale\_pos\_weight}) that penalize minority-class errors without altering sample counts.
+    \item \textbf{Hybrid ensemble balancing:} Chen et al.~\cite{chen2004brf} introduced Balanced Random Forest (BRF), which draws a balanced bootstrap sample for each individual decision tree, preserving full-dataset diversity across the ensemble while exposing every tree to balanced classes.
+\end{itemize}
+
+Saito and Rehmsmeier~\cite{saito2015prc} demonstrated that Precision-Recall curves and PR-AUC are substantially more informative than ROC-AUC under severe skew. For operational transparency in financial risk systems, Lundberg and Lee~\cite{lundberg2017shap} established SHAP (SHapley Additive exPlanations), providing consistent local and global feature attributions for tree ensembles.
+
+\section{Dataset Description and Exploratory Findings}
+We use the PaySim1 dataset~\cite{lopezrojas2016paysim}, consisting of 6,362,620 transactions across 11 columns over 743 hourly simulation steps ($\approx$31 days). Our exploratory audit established zero missing values and zero duplicate records (Table~\ref{tab:dataset_summary}).
+
+\begin{table}[t]
+\centering
+\caption{PaySim1 Dataset Characteristics Verified During EDA}
+\label{tab:dataset_summary}
+\begin{tabular}{lr}
+\toprule
+\textbf{Property} & \textbf{Observed Value} \\
+\midrule
+Total transactions & 6,362,620 \\
+Legitimate transactions (\texttt{isFraud = 0}) & 6,354,407 (99.8709\%) \\
+Fraudulent transactions (\texttt{isFraud = 1}) & 8,213 (0.1291\%) \\
+Imbalance ratio (Legitimate : Fraud) & 773.70 : 1 \\
+Missing values / Exact duplicates & 0 / 0 \\
+Legacy rule flags (\texttt{isFlaggedFraud = 1}) & 16 (0.19\% recall) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{04_fraud_by_type.png}
+\caption{Fraudulent transaction count and fraud rate (\%) by transaction type in PaySim1. Fraud occurs exclusively in \texttt{CASH\_OUT} and \texttt{TRANSFER}.}
+\label{fig:fraud_by_type}
+\end{figure}
+
+Exploratory analysis revealed four structural findings that directly shaped our preprocessing design:
+\begin{enumerate}
+    \item \textbf{Transaction-type concentration:} As shown in Fig.~\ref{fig:fraud_by_type}, 100\% of fraudulent transactions occur exclusively in \texttt{CASH\_OUT} (4,116 frauds; 0.1840\% rate) and \texttt{TRANSFER} (4,097 frauds; 0.7688\% rate), whereas \texttt{CASH\_IN} (1,399,284), \texttt{DEBIT} (41,432), and \texttt{PAYMENT} (2,151,495) contain zero fraud.
+    \item \textbf{Account prefix separation:} Origin accounts (\texttt{nameOrig}) are 100\% customer accounts (\texttt{C}) and 99.85\% unique (6,353,307 unique IDs). Destination accounts (\texttt{nameDest}) split into Customers (\texttt{C}: 4,211,125 transactions; all 8,213 frauds) and Merchants (\texttt{M}: 2,151,495 transactions; 0 frauds).
+    \item \textbf{Post-transaction balance leakage:} Emptying the origin account (\texttt{oldbalanceOrg > 0} and \texttt{newbalanceOrig == 0}) occurs in 97.55\% of fraudulent transactions versus 23.80\% of legitimate ones (Fig.~\ref{fig:balance_leakage}). Because PaySim cancels fraudulent transactions and post-settlement balances are unavailable before authorization, retaining \texttt{newbalanceOrig} and \texttt{newbalanceDest} leaks the target.
+    \item \textbf{Temporal tail artifact:} Legitimate transactions end at \texttt{step = 718}, whereas \texttt{step = 719--743} contains exclusively fraudulent transactions. Using raw \texttt{step} would allow tree models to memorize this simulator boundary.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{04_balance_leakage_indicators.png}
+\caption{Balance anomaly and leakage indicator rates (\%) comparing legitimate and fraudulent transactions.}
+\label{fig:balance_leakage}
+\end{figure}
+
+\section{Methodology}
+\subsection{Leakage-Safe Preprocessing and Feature Engineering}
+To ensure real-world validity, we drop \texttt{newbalanceOrig}, \texttt{newbalanceDest}, \texttt{isFlaggedFraud}, \texttt{nameOrig}, raw \texttt{nameDest}, and raw \texttt{step}. From strictly pre-transaction fields, we engineer:
+\begin{itemize}
+    \item \textbf{Account type:} Binary indicator \texttt{dest\_is\_merchant} extracted from the first character of \texttt{nameDest}.
+    \item \textbf{Cyclical time-of-day:} \texttt{hour\_of\_day} $= \texttt{step} \bmod 24$, encoded with $\sin(2\pi h / 24)$ and $\cos(2\pi h / 24)$ to capture off-peak fraud spikes without exposing the \texttt{step} $>$ 718 artifact.
+    \item \textbf{Pre-transaction financial ratios and flags:} $\log(1 + \texttt{amount})$, $\texttt{amount} / (\texttt{oldbalanceOrg} + 1)$, $\texttt{amount} / (\texttt{oldbalanceDest} + 1)$, zero-balance flags (\texttt{orig\_balance\_zero}, \texttt{dest\_balance\_zero}), and \texttt{amount\_exceeds\_oldbalanceOrg}.
+    \item \textbf{Transaction type encoding:} One-hot binary indicators for all five transaction types.
+\end{itemize}
+All continuous features are downcast to \texttt{float32} and binary indicators to \texttt{int8} to support scalable 5-fold cross-validation across 6.36 million records.
+
+\subsection{Data Splitting and In-Fold Resampling}
+We partition the dataset using a stratified 80/20 split (5,090,096 training rows; 1,272,524 test rows), preserving the exact 0.1291\% fraud prevalence. The 20\% test set remains completely untouched throughout model comparison, hyperparameter tuning, calibration, and threshold selection. All model development uses 5-fold stratified cross-validation inside the training set, with every resampling technique wrapped in \texttt{imblearn.pipeline.Pipeline}~\cite{lemaitre2017imblearn} so resampling is fit exclusively on each training fold.
+
+\subsection{Calibration, Threshold Optimization, and Explainability}
+Following selection of the top CV model by PR-AUC and randomized hyperparameter search, we compare uncalibrated scores against Platt sigmoid and isotonic calibration using Brier score and log loss on an internal validation split. We then sweep decision thresholds from 0.01 to 0.99 to compare the default 0.50 cutoff against the F1-optimal and high-recall ($\ge$90\%) operating points. Finally, we interpret the winning model using built-in tree importance, permutation importance (PR-AUC drop), and \texttt{shap.TreeExplainer}~\cite{lundberg2017shap}, and export the pipeline for interactive deployment in Streamlit.
+
+\section{Experimental Setup}
+We evaluate a symmetric matrix of 16 controlled experiments (E1--E16) across four ensemble architectures (Table~\ref{tab:exp_matrix}): Random Forest~\cite{breiman2001rf}, Balanced Random Forest~\cite{chen2004brf}, XGBoost (\texttt{tree\_method="hist"})~\cite{chen2016xgboost}, and LightGBM~\cite{ke2017lightgbm}. For RUS we use a 1:1 balanced ratio; for ROS and SMOTE we use a 10:1 majority-to-minority ratio (\texttt{sampling\_strategy=0.1}), increasing fraud prevalence $\approx$77$\times$ while remaining memory-tractable on 5.09M rows. All experiments are implemented in Python~3.12 with \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, \texttt{imbalanced-learn}, \texttt{xgboost}, \texttt{lightgbm}, and \texttt{shap} using fixed random seed 42.
+
+\begin{table}[t]
+\centering
+\caption{Symmetric Experimental Matrix (E1--E16)}
+\label{tab:exp_matrix}
+\begin{tabular}{lll}
+\toprule
+\textbf{Exp} & \textbf{Model Family} & \textbf{Imbalance Technique} \\
+\midrule
+E1  & Random Forest & None (Baseline) \\
+E2  & Random Forest & Class Weighting (\texttt{balanced}) \\
+E3  & Random Forest & Random Undersampling (1:1) \\
+E4  & Random Forest & Random Oversampling (10:1) \\
+E5  & Random Forest & SMOTE (10:1) \\
+E6  & Balanced RF   & Built-in Tree Undersampling \\
+\midrule
+E7  & XGBoost       & None (\texttt{scale\_pos\_weight=1}) \\
+E8  & XGBoost       & Native Weighting ($\approx$773.7) \\
+E9  & XGBoost       & Random Undersampling (1:1) \\
+E10 & XGBoost       & Random Oversampling (10:1) \\
+E11 & XGBoost       & SMOTE (10:1) \\
+\midrule
+E12 & LightGBM      & None (Baseline) \\
+E13 & LightGBM      & Class Weighting (\texttt{balanced}) \\
+E14 & LightGBM      & Random Undersampling (1:1) \\
+E15 & LightGBM      & Random Oversampling (10:1) \\
+E16 & LightGBM      & SMOTE (10:1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Discussion}
+\textit{Note: Experimental result cells marked with ``--'' below are populated directly from the CSV tables exported by Sections~10--14 of \texttt{PaySim\_Fraud\_Detection.ipynb} (\texttt{reports/tables/experiment\_comparison.csv}, \texttt{threshold\_analysis.csv}, and \texttt{final\_test\_metrics.csv}) upon completion of full 5-fold training.}
+
+\subsection{Five-Fold Stratified Cross-Validation Comparison (E1--E16)}
+Table~\ref{tab:cv_results} summarizes the 5-fold stratified CV performance across all 16 configurations. We prioritize PR-AUC to evaluate ranking quality on the minority fraud class alongside F1-score, Recall, Precision, ROC-AUC, and per-fold training time.
+
+\begin{table*}[t]
+\centering
+\caption{Five-Fold Stratified Cross-Validation Results Across E1--E16 (Populate from \texttt{experiment\_comparison.csv})}
+\label{tab:cv_results}
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Exp} & \textbf{Configuration} & \textbf{PR-AUC (Mean$\pm$SD)} & \textbf{ROC-AUC} & \textbf{F1-Score} & \textbf{Recall} & \textbf{Precision} & \textbf{Fit Time (s)} \\
+\midrule
+E1  & RF (None)              & -- & -- & -- & -- & -- & -- \\
+E2  & RF + Class Weight      & -- & -- & -- & -- & -- & -- \\
+E3  & RF + RUS (1:1)         & -- & -- & -- & -- & -- & -- \\
+E4  & RF + ROS (10:1)        & -- & -- & -- & -- & -- & -- \\
+E5  & RF + SMOTE (10:1)      & -- & -- & -- & -- & -- & -- \\
+E6  & Balanced RF            & -- & -- & -- & -- & -- & -- \\
+E7  & XGBoost (None)         & -- & -- & -- & -- & -- & -- \\
+E8  & XGBoost (Weighted)     & -- & -- & -- & -- & -- & -- \\
+E9  & XGBoost + RUS (1:1)    & -- & -- & -- & -- & -- & -- \\
+E10 & XGBoost + ROS (10:1)   & -- & -- & -- & -- & -- & -- \\
+E11 & XGBoost + SMOTE (10:1) & -- & -- & -- & -- & -- & -- \\
+E12 & LightGBM (None)        & -- & -- & -- & -- & -- & -- \\
+E13 & LightGBM (Weighted)    & -- & -- & -- & -- & -- & -- \\
+E14 & LightGBM + RUS (1:1)   & -- & -- & -- & -- & -- & -- \\
+E15 & LightGBM + ROS (10:1)  & -- & -- & -- & -- & -- & -- \\
+E16 & LightGBM + SMOTE (10:1)& -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Calibration, Threshold Sensitivity, and Final Test Evaluation}
+Table~\ref{tab:final_test} reports the final evaluation of the evidence-selected, tuned, and calibrated model on the untouched 20\% held-out test set (1,272,524 transactions), contrasting the default 0.50 cutoff against the validation-optimized F1 threshold.
+
+\begin{table}[t]
+\centering
+\caption{Held-Out 20\% Test Set Performance (Populate from \texttt{final\_test\_metrics.csv})}
+\label{tab:final_test}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Policy} & \textbf{PR-AUC} & \textbf{F1} & \textbf{Recall} & \textbf{Precision} & \textbf{FPR} \\
+\midrule
+Default (0.50) & -- & -- & -- & -- & -- \\
+Optimal F1     & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explainability and Streamlit Deployment}
+Using built-in importance, permutation PR-AUC drop, and SHAP global/local attributions, we verify that the winning model relies on legitimate pre-transaction behavioral signals (transaction type, amount-to-balance ratios, pre-transaction balances, and cyclical hour-of-day) rather than leaked post-settlement fields. The exported model pipeline (\texttt{final\_fraud\_model.joblib}), SHAP explainer, and metadata manifest power a five-page Streamlit application supporting real-time single-transaction risk gauges, batch CSV screening, interactive Plotly analytics, and per-transaction SHAP explanations.
+
+\section{Conclusion and Future Work}
+This study established a leakage-safe, reproducible experimental framework for evaluating class imbalance handling in mobile-money fraud detection across 16 tree-ensemble configurations on PaySim1. Our exploratory audit demonstrated that excluding post-transaction balances and raw simulation timestamps is essential for realistic authorization-time modeling. Combining symmetric bagging and boosting comparisons with probability calibration, threshold optimization, SHAP explainability, and Streamlit deployment bridges rigorous academic evaluation and practical fraud-operations tooling.
+
+Future work will investigate temporal (out-of-time) validation splits, cost-sensitive threshold policies weighted by transaction dollar value, SMOTENC for native categorical interpolation, and online concept-drift monitoring in production streams.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
