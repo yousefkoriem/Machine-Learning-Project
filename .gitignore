@@ -11,12 +11,13 @@ wheels/
 
 # Environment variables (keep *.env.example tracked)
 .env
-notebooks/.env
-app/.env
+**/.env
 
 # Datasets (raw and processed PaySim files)
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/.env.example
+!data/raw/download_dataset.py
 data/processed/*
 !data/processed/.gitkeep
 
