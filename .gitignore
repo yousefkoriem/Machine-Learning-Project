@@ -13,17 +13,16 @@ wheels/
 .env
 **/.env
 
-# Datasets (raw and processed PaySim files)
+# Datasets (raw PaySim data excluded from Git; use data/raw/download_dataset.py)
 data/raw/*
 !data/raw/.gitkeep
 !data/raw/.env.example
 !data/raw/download_dataset.py
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/sample_transactions.csv
 
-# Large trained model artifacts
-models/artifacts/*.joblib
-models/artifacts/*.pkl
+# Trained model artifacts (tracked via Git LFS in .gitattributes)
 !models/artifacts/.gitkeep
 
 # Jupyter
