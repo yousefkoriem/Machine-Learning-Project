@@ -14,9 +14,14 @@ from utils.model_loader import (
     load_model,
 )
 from utils.preprocessing import engineer_features, get_risk_indicators
+from utils.theme import apply_custom_theme, render_hero
 
 st.set_page_config(page_title=f"Explainability | {CONFIG.app_title}", page_icon="🧠", layout="wide")
-st.title("🧠 Model Explainability")
+apply_custom_theme()
+render_hero(
+    "🧠 Model Explainability",
+    "Global permutation & tree importance plus interactive per-transaction SHAP feature drivers",
+)
 
 imp_df = load_csv_if_exists(TABLES_DIR / "feature_importance.csv")
 metadata = load_metadata(CONFIG.model_metadata_path)

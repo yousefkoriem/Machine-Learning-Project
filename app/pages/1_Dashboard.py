@@ -10,9 +10,14 @@ from utils.model_loader import (
     load_csv_if_exists,
     load_metadata,
 )
+from utils.theme import apply_custom_theme, render_hero
 
 st.set_page_config(page_title=f"Dashboard | {CONFIG.app_title}", page_icon="📊", layout="wide")
-st.title("📊 Fraud Detection Dashboard")
+apply_custom_theme()
+render_hero(
+    "📊 Fraud Detection Dashboard",
+    "Live session telemetry, deployed model card, and untouched 20% test-set KPIs",
+)
 
 status = get_artifact_status(CONFIG)
 metadata = load_metadata(CONFIG.model_metadata_path)

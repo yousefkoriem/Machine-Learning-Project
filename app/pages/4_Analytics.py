@@ -15,9 +15,14 @@ from utils.model_loader import (
     load_csv_if_exists,
     load_metadata,
 )
+from utils.theme import apply_custom_theme, render_hero
 
 st.set_page_config(page_title=f"Analytics | {CONFIG.app_title}", page_icon="📈", layout="wide")
-st.title("📈 Model & Fraud Analytics")
+apply_custom_theme()
+render_hero(
+    "📈 Model & Fraud Analytics",
+    "Interactive Plotly benchmarks across all 16 experiments (E1–E16), thresholds, and 27 publication figures",
+)
 
 exp_df = load_csv_if_exists(CONFIG.experiment_results_path)
 thr_df = load_csv_if_exists(TABLES_DIR / "threshold_analysis.csv")

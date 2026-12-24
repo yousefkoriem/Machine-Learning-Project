@@ -4,6 +4,7 @@ import streamlit as st
 
 from config import CONFIG
 from utils.model_loader import get_active_threshold, get_artifact_status, load_metadata
+from utils.theme import apply_custom_theme, render_hero, render_team_cards
 
 st.set_page_config(
     page_title=CONFIG.app_title,
@@ -11,9 +12,11 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
-st.title(f"🛡️ {CONFIG.app_title}")
-st.caption("Class Imbalance Handling in Financial Fraud Detection — PaySim1 Research & Deployment")
+apply_custom_theme()
+render_hero(
+    f"🛡️ {CONFIG.app_title}",
+    "Class Imbalance Handling in Financial Fraud Detection — PaySim1 Research & Live Inference",
+)
 
 st.markdown(
     """
@@ -52,12 +55,4 @@ else:
 
 st.divider()
 st.subheader("Research Team")
-team_cols = st.columns(4)
-team_members = [
-    ("Yousef Khaled", "ID: 230399"),
-    ("Ahmed Maher", "ID: 230429"),
-    ("Yousef Rady", "ID: 230400"),
-    ("Ahmed Badawy", "Pre-master"),
-]
-for col, (name, role) in zip(team_cols, team_members):
-    col.markdown(f"**{name}**  \n{role}")
+render_team_cards()

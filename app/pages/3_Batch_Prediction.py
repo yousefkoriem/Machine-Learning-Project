@@ -16,9 +16,14 @@ from utils.preprocessing import (
     engineer_features,
     validate_raw_dataframe,
 )
+from utils.theme import apply_custom_theme, render_hero
 
 st.set_page_config(page_title=f"Batch Prediction | {CONFIG.app_title}", page_icon="📁", layout="wide")
-st.title("📁 Batch Transaction Prediction")
+apply_custom_theme()
+render_hero(
+    "📁 Batch Transaction Prediction",
+    "Upload a CSV or test on the stratified 1,000-row PaySim sample batch with downloadable results",
+)
 
 model = load_model(CONFIG.model_path)
 metadata = load_metadata(CONFIG.model_metadata_path)

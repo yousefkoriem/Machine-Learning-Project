@@ -17,9 +17,14 @@ from utils.preprocessing import (
     engineer_features,
     get_risk_indicators,
 )
+from utils.theme import apply_custom_theme, render_hero
 
 st.set_page_config(page_title=f"Single Prediction | {CONFIG.app_title}", page_icon="🔍", layout="wide")
-st.title("🔍 Single Transaction Prediction")
+apply_custom_theme()
+render_hero(
+    "🔍 Single Transaction Prediction",
+    "Real-time calibrated fraud probability gauge, domain risk indicators, and local SHAP attribution",
+)
 
 model = load_model(CONFIG.model_path)
 metadata = load_metadata(CONFIG.model_metadata_path)
