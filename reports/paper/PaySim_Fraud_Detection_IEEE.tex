@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Financial fraud detection in mobile-money ecosystems presents an extreme class imbalance problem in which fraudulent transactions represent a tiny fraction of overall transaction volume. Under such skewed distributions, conventional classifiers trained to minimize standard classification error can achieve deceptively high accuracy while failing to detect minority-class fraud. In this paper, we present a controlled, leakage-safe experimental evaluation of class imbalance handling techniques on the PaySim1 synthetic mobile-money dataset (6,362,620 transactions; 0.1291\% fraud; 773.70:1 imbalance ratio). We first conduct a systematic exploratory and leakage audit, identifying critical simulator artifacts---specifically post-transaction balance cancellation leakage (\texttt{newbalanceOrig}, \texttt{newbalanceDest}) and a fraud-only temporal tail (\texttt{step} $>$ 718)---that can artificially inflate offline evaluation metrics if left unaddressed. Using strictly pre-transaction engineered features, an untouched stratified 80/20 train--test split, and 5-fold stratified cross-validation with in-fold resampling, we benchmark 16 experimental configurations (E1--E16) spanning Random Forest, Balanced Random Forest, XGBoost, and LightGBM across five imbalance strategies: no correction, native class weighting, Random Undersampling (RUS), Random Oversampling (ROS), and SMOTE. Beyond ranking metrics (PR-AUC and ROC-AUC), we analyze probability calibration (Platt sigmoid vs.\ isotonic), decision threshold sensitivity, false-positive behavior, training efficiency, and SHAP-based explainability, and deploy the selected pipeline in an interactive Streamlit inference application.
+Financial fraud detection in mobile-money ecosystems presents an extreme class imbalance problem in which fraudulent transactions represent a tiny fraction of overall transaction volume. Under such skewed distributions, conventional classifiers can achieve deceptively high accuracy while failing to detect minority-class fraud. In this paper, we present a controlled, leakage-safe experimental evaluation of class imbalance handling techniques on the PaySim1 synthetic mobile-money dataset (6,362,620 transactions; 0.1291\% fraud; 773.70:1 imbalance ratio). We first conduct a systematic exploratory and leakage audit, identifying critical simulator artifacts---specifically post-transaction balance cancellation leakage (\texttt{newbalanceOrig}, \texttt{newbalanceDest}) and a fraud-only temporal tail (\texttt{step} $>$ 718)---that can artificially inflate offline metrics if left unaddressed. Using strictly pre-transaction engineered features, an untouched stratified 80/20 train--test split, and 5-fold stratified cross-validation with in-fold resampling, we benchmark 16 experimental configurations (E1--E16) spanning Random Forest, Balanced Random Forest, XGBoost, and LightGBM across five imbalance strategies: no correction, native class weighting, Random Undersampling (RUS), Random Oversampling (ROS), and SMOTE. Experimentally, \textbf{E10 (XGBoost + ROS)} achieved the highest 5-fold CV PR-AUC (0.9973 $\pm$ 0.0010) in 54.7\,s/fold---7.5$\times$ faster than baseline Random Forest. After randomized hyperparameter tuning and isotonic probability calibration (which reduced Brier score by 6.2$\times$), the final model achieved a held-out test \textbf{PR-AUC of 0.9986}, \textbf{ROC-AUC of 0.9996}, \textbf{F1-score of 0.9979}, \textbf{Recall of 99.70\%}, \textbf{Precision of 99.88\%}, and a False Positive Rate of \textbf{1.57$\times$10$^{-6}$} (only 2 false positives and 5 false negatives across 1,272,524 test transactions) at the validation-optimized threshold of 0.33. SHAP and permutation importance confirm that pre-transaction amount-to-balance ratios drive detection, and the exported pipeline powers an interactive Streamlit inference application.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -111,7 +111,7 @@ Exploratory analysis revealed four structural findings that directly shaped our 
 
 \section{Methodology}
 \subsection{Leakage-Safe Preprocessing and Feature Engineering}
-To ensure real-world validity, we drop \texttt{newbalanceOrig}, \texttt{newbalanceDest}, \texttt{isFlaggedFraud}, \texttt{nameOrig}, raw \texttt{nameDest}, and raw \texttt{step}. From strictly pre-transaction fields, we engineer:
+To ensure real-world validity, we drop \texttt{newbalanceOrig}, \texttt{newbalanceDest}, \texttt{isFlaggedFraud}, \texttt{nameOrig}, raw \texttt{nameDest}, and raw \texttt{step}. From strictly pre-transaction fields, we engineer 18 features:
 \begin{itemize}
     \item \textbf{Account type:} Binary indicator \texttt{dest\_is\_merchant} extracted from the first character of \texttt{nameDest}.
     \item \textbf{Cyclical time-of-day:} \texttt{hour\_of\_day} $= \texttt{step} \bmod 24$, encoded with $\sin(2\pi h / 24)$ and $\cos(2\pi h / 24)$ to capture off-peak fraud spikes without exposing the \texttt{step} $>$ 718 artifact.
@@ -124,99 +124,124 @@ All continuous features are downcast to \texttt{float32} and binary indicators t
 We partition the dataset using a stratified 80/20 split (5,090,096 training rows; 1,272,524 test rows), preserving the exact 0.1291\% fraud prevalence. The 20\% test set remains completely untouched throughout model comparison, hyperparameter tuning, calibration, and threshold selection. All model development uses 5-fold stratified cross-validation inside the training set, with every resampling technique wrapped in \texttt{imblearn.pipeline.Pipeline}~\cite{lemaitre2017imblearn} so resampling is fit exclusively on each training fold.
 
 \subsection{Calibration, Threshold Optimization, and Explainability}
-Following selection of the top CV model by PR-AUC and randomized hyperparameter search, we compare uncalibrated scores against Platt sigmoid and isotonic calibration using Brier score and log loss on an internal validation split. We then sweep decision thresholds from 0.01 to 0.99 to compare the default 0.50 cutoff against the F1-optimal and high-recall ($\ge$90\%) operating points. Finally, we interpret the winning model using built-in tree importance, permutation importance (PR-AUC drop), and \texttt{shap.TreeExplainer}~\cite{lundberg2017shap}, and export the pipeline for interactive deployment in Streamlit.
+Following selection of the top CV model by PR-AUC and randomized hyperparameter search (3-fold stratified CV, 10 trials, optimizing PR-AUC), we compare uncalibrated scores against Platt sigmoid and isotonic calibration using Brier score and log loss on an internal validation split. We then sweep decision thresholds from 0.01 to 0.99 to compare the default 0.50 cutoff against the F1-optimal operating point. Finally, we interpret the winning model using built-in tree importance, permutation importance (PR-AUC drop on 50,000 stratified validation rows), and \texttt{shap.TreeExplainer}~\cite{lundberg2017shap}, and export the calibrated pipeline for interactive deployment in Streamlit.
 
 \section{Experimental Setup}
-We evaluate a symmetric matrix of 16 controlled experiments (E1--E16) across four ensemble architectures (Table~\ref{tab:exp_matrix}): Random Forest~\cite{breiman2001rf}, Balanced Random Forest~\cite{chen2004brf}, XGBoost (\texttt{tree\_method="hist"})~\cite{chen2016xgboost}, and LightGBM~\cite{ke2017lightgbm}. For RUS we use a 1:1 balanced ratio; for ROS and SMOTE we use a 10:1 majority-to-minority ratio (\texttt{sampling\_strategy=0.1}), increasing fraud prevalence $\approx$77$\times$ while remaining memory-tractable on 5.09M rows. All experiments are implemented in Python~3.12 with \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, \texttt{imbalanced-learn}, \texttt{xgboost}, \texttt{lightgbm}, and \texttt{shap} using fixed random seed 42.
-
-\begin{table}[t]
-\centering
-\caption{Symmetric Experimental Matrix (E1--E16)}
-\label{tab:exp_matrix}
-\begin{tabular}{lll}
-\toprule
-\textbf{Exp} & \textbf{Model Family} & \textbf{Imbalance Technique} \\
-\midrule
-E1  & Random Forest & None (Baseline) \\
-E2  & Random Forest & Class Weighting (\texttt{balanced}) \\
-E3  & Random Forest & Random Undersampling (1:1) \\
-E4  & Random Forest & Random Oversampling (10:1) \\
-E5  & Random Forest & SMOTE (10:1) \\
-E6  & Balanced RF   & Built-in Tree Undersampling \\
-\midrule
-E7  & XGBoost       & None (\texttt{scale\_pos\_weight=1}) \\
-E8  & XGBoost       & Native Weighting ($\approx$773.7) \\
-E9  & XGBoost       & Random Undersampling (1:1) \\
-E10 & XGBoost       & Random Oversampling (10:1) \\
-E11 & XGBoost       & SMOTE (10:1) \\
-\midrule
-E12 & LightGBM      & None (Baseline) \\
-E13 & LightGBM      & Class Weighting (\texttt{balanced}) \\
-E14 & LightGBM      & Random Undersampling (1:1) \\
-E15 & LightGBM      & Random Oversampling (10:1) \\
-E16 & LightGBM      & SMOTE (10:1) \\
-\bottomrule
-\end{tabular}
-\end{table}
+We evaluate a symmetric matrix of 16 controlled experiments (E1--E16) across four ensemble architectures: Random Forest~\cite{breiman2001rf}, Balanced Random Forest~\cite{chen2004brf}, XGBoost (\texttt{tree\_method="hist"})~\cite{chen2016xgboost}, and LightGBM~\cite{ke2017lightgbm}. For RUS we use a 1:1 balanced ratio; for ROS and SMOTE we use a 10:1 majority-to-minority ratio (\texttt{sampling\_strategy=0.1}), increasing fraud prevalence $\approx$77$\times$ while remaining memory-tractable on 5.09M rows. All experiments are implemented in Python~3.12 with \texttt{scikit-learn}~\cite{pedregosa2011sklearn}, \texttt{imbalanced-learn}, \texttt{xgboost}, \texttt{lightgbm}, and \texttt{shap} using fixed random seed 42.
 
 \section{Results and Discussion}
-\textit{Note: Experimental result cells marked with ``--'' below are populated directly from the CSV tables exported by Sections~10--14 of \texttt{PaySim\_Fraud\_Detection.ipynb} (\texttt{reports/tables/experiment\_comparison.csv}, \texttt{threshold\_analysis.csv}, and \texttt{final\_test\_metrics.csv}) upon completion of full 5-fold training.}
 
 \subsection{Five-Fold Stratified Cross-Validation Comparison (E1--E16)}
-Table~\ref{tab:cv_results} summarizes the 5-fold stratified CV performance across all 16 configurations. We prioritize PR-AUC to evaluate ranking quality on the minority fraud class alongside F1-score, Recall, Precision, ROC-AUC, and per-fold training time.
+Table~\ref{tab:cv_results} and Fig.~\ref{fig:cv_comparison} present the 5-fold stratified CV results across all 16 configurations sorted by PR-AUC. Four key findings emerge from the experimental evidence:
 
 \begin{table*}[t]
 \centering
-\caption{Five-Fold Stratified Cross-Validation Results Across E1--E16 (Populate from \texttt{experiment\_comparison.csv})}
+\caption{Five-Fold Stratified Cross-Validation Results Across All 16 Configurations (Sorted by PR-AUC)}
 \label{tab:cv_results}
 \begin{tabular}{llcccccc}
 \toprule
 \textbf{Exp} & \textbf{Configuration} & \textbf{PR-AUC (Mean$\pm$SD)} & \textbf{ROC-AUC} & \textbf{F1-Score} & \textbf{Recall} & \textbf{Precision} & \textbf{Fit Time (s)} \\
 \midrule
-E1  & RF (None)              & -- & -- & -- & -- & -- & -- \\
-E2  & RF + Class Weight      & -- & -- & -- & -- & -- & -- \\
-E3  & RF + RUS (1:1)         & -- & -- & -- & -- & -- & -- \\
-E4  & RF + ROS (10:1)        & -- & -- & -- & -- & -- & -- \\
-E5  & RF + SMOTE (10:1)      & -- & -- & -- & -- & -- & -- \\
-E6  & Balanced RF            & -- & -- & -- & -- & -- & -- \\
-E7  & XGBoost (None)         & -- & -- & -- & -- & -- & -- \\
-E8  & XGBoost (Weighted)     & -- & -- & -- & -- & -- & -- \\
-E9  & XGBoost + RUS (1:1)    & -- & -- & -- & -- & -- & -- \\
-E10 & XGBoost + ROS (10:1)   & -- & -- & -- & -- & -- & -- \\
-E11 & XGBoost + SMOTE (10:1) & -- & -- & -- & -- & -- & -- \\
-E12 & LightGBM (None)        & -- & -- & -- & -- & -- & -- \\
-E13 & LightGBM (Weighted)    & -- & -- & -- & -- & -- & -- \\
-E14 & LightGBM + RUS (1:1)   & -- & -- & -- & -- & -- & -- \\
-E15 & LightGBM + ROS (10:1)  & -- & -- & -- & -- & -- & -- \\
-E16 & LightGBM + SMOTE (10:1)& -- & -- & -- & -- & -- & -- \\
+\textbf{E10} & \textbf{XGBoost + ROS (10:1)} & \textbf{0.9973 $\pm$ 0.0010} & \textbf{0.9996} & 0.9938 & 0.9954 & 0.9921 & 54.7 \\
+E11 & XGBoost + SMOTE (10:1) & 0.9973 $\pm$ 0.0011 & 0.9996 & \textbf{0.9947} & 0.9945 & 0.9950 & 55.1 \\
+E5  & RF + SMOTE (10:1)      & 0.9969 $\pm$ 0.0012 & 0.9993 & 0.9904 & 0.9951 & 0.9857 & 346.1 \\
+E2  & RF + Class Weight      & 0.9969 $\pm$ 0.0009 & 0.9988 & 0.9853 & 0.9953 & 0.9755 & 196.1 \\
+E15 & LightGBM + ROS (10:1)  & 0.9968 $\pm$ 0.0007 & 0.9994 & 0.9932 & 0.9948 & 0.9917 & 30.6 \\
+E1  & RF (None)              & 0.9966 $\pm$ 0.0011 & 0.9994 & 0.9944 & 0.9916 & \textbf{0.9971} & 407.9 \\
+E4  & RF + ROS (10:1)        & 0.9966 $\pm$ 0.0008 & 0.9992 & 0.9926 & 0.9947 & 0.9906 & 312.5 \\
+E6  & Balanced RF            & 0.9965 $\pm$ 0.0012 & 0.9994 & 0.8254 & 0.9963 & 0.7048 & 49.0 \\
+E14 & LightGBM + RUS (1:1)   & 0.9945 $\pm$ 0.0022 & 0.9995 & 0.7866 & \textbf{0.9974} & 0.6528 & \textbf{1.6} \\
+E9  & XGBoost + RUS (1:1)    & 0.9943 $\pm$ 0.0026 & 0.9996 & 0.8146 & 0.9973 & 0.6902 & 1.9 \\
+E3  & RF + RUS (1:1)         & 0.9914 $\pm$ 0.0039 & 0.9994 & 0.7623 & 0.9960 & 0.6178 & 1.7 \\
+E8  & XGBoost (Weighted)     & 0.9645 $\pm$ 0.0044 & 0.9993 & 0.7593 & 0.9884 & 0.6167 & 50.3 \\
+E7  & XGBoost (None)         & 0.9409 $\pm$ 0.0142 & 0.9971 & 0.8906 & 0.8516 & 0.9336 & 49.9 \\
+E13 & LightGBM (Weighted)    & 0.8224 $\pm$ 0.3055 & 0.9918 & 0.6803 & 0.9766 & 0.5948 & 26.1 \\
+E16 & LightGBM + SMOTE (10:1)& 0.5626 $\pm$ 0.2530 & 0.9883 & 0.5377 & 0.9476 & 0.4190 & 33.3 \\
+E12 & LightGBM (None)        & 0.2717 $\pm$ 0.2357 & 0.7107 & 0.3080 & 0.3091 & 0.3121 & 24.3 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\subsection{Calibration, Threshold Sensitivity, and Final Test Evaluation}
-Table~\ref{tab:final_test} reports the final evaluation of the evidence-selected, tuned, and calibrated model on the untouched 20\% held-out test set (1,272,524 transactions), contrasting the default 0.50 cutoff against the validation-optimized F1 threshold.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\linewidth]{10_model_metrics_comparison.png}
+\caption{Five-fold stratified CV comparison of PR-AUC, F1-score, Recall, and Precision across all 16 configurations (error bars denote $\pm$1 SD).}
+\label{fig:cv_comparison}
+\end{figure}
+
+\begin{enumerate}
+    \item \textbf{Top overall performance and efficiency:} \textbf{E10 (XGBoost + ROS)} achieved the highest 5-fold CV PR-AUC (0.9973 $\pm$ 0.0010) and ROC-AUC (0.9996) in 54.7\,s/fold, closely followed by \textbf{E11 (XGBoost + SMOTE)} (PR-AUC 0.9973, highest untuned F1 of 0.9947 in 55.1\,s/fold). Both outperformed all Random Forest variants while training 6.3$\times$--7.5$\times$ faster than RF+SMOTE (346.1\,s) and baseline RF (407.9\,s).
+    \item \textbf{Random Forest vs.\ Balanced Random Forest:} Within the RF family, \textbf{E5 (RF + SMOTE)} and \textbf{E2 (RF + Class Weight)} topped PR-AUC (0.9969), lifting recall from 0.9916 (E1) to 0.9951--0.9953. \textbf{E6 (Balanced RF)} achieved the highest RF recall (0.9963) at 8.3$\times$ lower training cost (49.0\,s vs.\ 407.9\,s), but its default-threshold precision dropped to 0.7048 (F1 0.8254) due to tree-level undersampling shifting posterior probabilities.
+    \item \textbf{Undersampling speed--precision trade-off:} RUS pipelines (E3, E9, E14) trained in under 2\,s/fold ($>$200$\times$ faster than E1) and reached peak recall (up to 0.9974 for LightGBM+RUS), yet suffered severe false-positive inflation at the 0.50 threshold (precision 0.618--0.690), underscoring the necessity of post-hoc probability calibration.
+    \item \textbf{LightGBM sensitivity to extreme skew:} Unweighted LightGBM (E12: PR-AUC 0.2717 $\pm$ 0.2357), LightGBM+SMOTE (E16: 0.5626 $\pm$ 0.2530), and weighted LightGBM (E13: 0.8224 $\pm$ 0.3055) exhibited high fold-to-fold variance under 774:1 skew, whereas \textbf{E15 (LightGBM + ROS)} completely stabilized optimization (0.9968 $\pm$ 0.0007 in just 30.6\,s/fold).
+\end{enumerate}
+
+\subsection{Hyperparameter Tuning, Calibration, and Threshold Optimization}
+Randomized hyperparameter tuning of the winning candidate \textbf{E10 (XGBoost + ROS)} selected \texttt{max\_depth=4}, \texttt{n\_estimators=250}, \texttt{learning\_rate=0.05}, \texttt{min\_child\_weight=5}, \texttt{subsample=0.8}, and \texttt{colsample\_bytree=0.7}, raising CV PR-AUC to 0.9976 while reducing mean fit time to 46.9\,s.
+
+Because oversampling distorts predicted probabilities, we evaluated calibration on an internal validation split (Table~\ref{tab:calibration}). \textbf{Isotonic calibration} reduced the Brier score by 6.2$\times$ ($4.62\times10^{-5} \rightarrow 7.44\times10^{-6}$) and log loss by 4.8$\times$ ($3.75\times10^{-4} \rightarrow 7.88\times10^{-5}$), yielding reliable risk estimates for end users. Sweeping decision thresholds on the calibrated probabilities (Fig.~\ref{fig:threshold}) identified \textbf{0.33} as the F1-optimal cutoff.
 
 \begin{table}[t]
 \centering
-\caption{Held-Out 20\% Test Set Performance (Populate from \texttt{final\_test\_metrics.csv})}
-\label{tab:final_test}
-\begin{tabular}{lccccc}
+\caption{Validation Probability Calibration Comparison (Tuned E10)}
+\label{tab:calibration}
+\begin{tabular}{lccc}
 \toprule
-\textbf{Policy} & \textbf{PR-AUC} & \textbf{F1} & \textbf{Recall} & \textbf{Precision} & \textbf{FPR} \\
+\textbf{Method} & \textbf{Brier Score} & \textbf{Log Loss} & \textbf{PR-AUC} \\
 \midrule
-Default (0.50) & -- & -- & -- & -- & -- \\
-Optimal F1     & -- & -- & -- & -- & -- \\
+Uncalibrated     & $4.62 \times 10^{-5}$ & $3.75 \times 10^{-4}$ & 0.9995 \\
+Sigmoid (Platt)  & $7.80 \times 10^{-6}$ & $\mathbf{4.38 \times 10^{-5}}$ & 0.9995 \\
+\textbf{Isotonic}& $\mathbf{7.44 \times 10^{-6}}$ & $7.88 \times 10^{-5}$ & 0.9976 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{12_threshold_optimization.png}
+\caption{Precision, Recall, F1-score, and False Positive Rate (\%) across decision thresholds for the calibrated winning model.}
+\label{fig:threshold}
+\end{figure}
+
+\subsection{Held-Out 20\% Test Set Evaluation}
+Evaluating the final refitted, isotonic-calibrated E10 pipeline once on the untouched 20\% test set (1,272,524 transactions; 1,643 frauds) confirmed exceptional generalization (Table~\ref{tab:final_test}, Fig.~\ref{fig:final_test}). Moving from the default 0.50 cutoff to the validation-optimized 0.33 threshold increased fraud recall from 99.57\% to \textbf{99.70\%} (reducing missed frauds from 7 to 5) while adding only 1 false positive across 1.27 million legitimate transactions (FPR = $1.57\times10^{-6}$, F1 = \textbf{0.9979}).
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\caption{Untouched 20\% Held-Out Test Set Performance (1,272,524 Rows)}
+\label{tab:final_test}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Policy} & \textbf{PR-AUC} & \textbf{F1} & \textbf{Rec.} & \textbf{Prec.} & \textbf{FP / FN} & \textbf{FPR} \\
+\midrule
+Default (0.50)     & 0.9986 & 0.9976 & 0.9957 & 0.9994 & 1 / 7 & $7.87\times10^{-7}$ \\
+\textbf{Opt. F1 (0.33)} & \textbf{0.9986} & \textbf{0.9979} & \textbf{0.9970} & \textbf{0.9988} & \textbf{2 / 5} & $\mathbf{1.57\times10^{-6}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{14_final_test_evaluation.png}
+\caption{Final held-out 20\% test set evaluation: PR curve, ROC curve, confusion matrix at optimal threshold 0.33, and predicted probability distribution.}
+\label{fig:final_test}
+\end{figure}
+
 \subsection{Explainability and Streamlit Deployment}
-Using built-in importance, permutation PR-AUC drop, and SHAP global/local attributions, we verify that the winning model relies on legitimate pre-transaction behavioral signals (transaction type, amount-to-balance ratios, pre-transaction balances, and cyclical hour-of-day) rather than leaked post-settlement fields. The exported model pipeline (\texttt{final\_fraud\_model.joblib}), SHAP explainer, and metadata manifest power a five-page Streamlit application supporting real-time single-transaction risk gauges, batch CSV screening, interactive Plotly analytics, and per-transaction SHAP explanations.
+Both permutation importance (PR-AUC drop) and SHAP attributions (Fig.~\ref{fig:shap}) confirm that the model relies on legitimate pre-transaction behavioral signals: \texttt{amount\_to\_oldbalanceOrg\_ratio} (permutation PR-AUC drop = 0.7410; built-in importance = 0.1585) and \texttt{amount\_exceeds\_oldbalanceOrg} (permutation drop = 0.6994; built-in importance = 0.2940) are the dominant drivers, supported by \texttt{dest\_balance\_zero} (0.1045), \texttt{type\_TRANSFER} (0.0861), and \texttt{dest\_is\_merchant}. The exported calibrated pipeline (\texttt{final\_fraud\_model.joblib}), SHAP \texttt{TreeExplainer}, and metadata manifest power a five-page Streamlit application providing live risk gauges, batch CSV screening (verified at 100\% match on the 1,000-row stratified test sample), interactive Plotly analytics, and per-transaction SHAP explanations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.84\linewidth]{13_shap_beeswarm.png}
+\caption{Global SHAP beeswarm plot illustrating how pre-transaction features drive predicted fraud risk.}
+\label{fig:shap}
+\end{figure}
 
 \section{Conclusion and Future Work}
-This study established a leakage-safe, reproducible experimental framework for evaluating class imbalance handling in mobile-money fraud detection across 16 tree-ensemble configurations on PaySim1. Our exploratory audit demonstrated that excluding post-transaction balances and raw simulation timestamps is essential for realistic authorization-time modeling. Combining symmetric bagging and boosting comparisons with probability calibration, threshold optimization, SHAP explainability, and Streamlit deployment bridges rigorous academic evaluation and practical fraud-operations tooling.
+This study established a leakage-safe, reproducible experimental framework evaluating 16 imbalance-handling configurations across Random Forest, Balanced Random Forest, XGBoost, and LightGBM on 6.36 million PaySim1 transactions. Excluding post-transaction balance leakage and raw simulation timestamps prevented inflated offline evaluation while still enabling high-precision authorization-time detection. Experimentally, \textbf{Tuned XGBoost + ROS (10:1)} with isotonic probability calibration and an F1-optimal threshold of 0.33 delivered the best overall balance of ranking quality (test PR-AUC = 0.9986), minority-class recall (99.70\%), ultra-low false alarms (2 FPs in 1.27M legitimate transactions), and computational efficiency.
 
-Future work will investigate temporal (out-of-time) validation splits, cost-sensitive threshold policies weighted by transaction dollar value, SMOTENC for native categorical interpolation, and online concept-drift monitoring in production streams.
+Future work will investigate out-of-time temporal splits, cost-sensitive thresholds weighted by transaction dollar value, SMOTENC for native categorical interpolation, and online concept-drift monitoring in streaming payment environments.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

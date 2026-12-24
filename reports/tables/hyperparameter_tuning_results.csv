@@ -1,0 +1,11 @@
+rank_test_score,mean_test_score,std_test_score,mean_fit_time,params
+1,0.9976307641373143,0.0007033309971169548,46.92254058519999,"{'clf__subsample': 0.8, 'clf__n_estimators': 250, 'clf__min_child_weight': 5, 'clf__max_depth': 4, 'clf__learning_rate': 0.05, 'clf__colsample_bytree': 0.7}"
+2,0.9974338670141174,0.0006980102911219896,78.75330297152202,"{'clf__subsample': 0.8, 'clf__n_estimators': 350, 'clf__min_child_weight': 1, 'clf__max_depth': 6, 'clf__learning_rate': 0.03, 'clf__colsample_bytree': 0.8}"
+3,0.9973263960515423,0.000727852169219097,31.874832550684612,"{'clf__subsample': 0.8, 'clf__n_estimators': 150, 'clf__min_child_weight': 10, 'clf__max_depth': 6, 'clf__learning_rate': 0.1, 'clf__colsample_bytree': 1.0}"
+4,0.9973041469550202,0.000759601924439589,66.35773913065593,"{'clf__subsample': 0.7, 'clf__n_estimators': 350, 'clf__min_child_weight': 5, 'clf__max_depth': 4, 'clf__learning_rate': 0.1, 'clf__colsample_bytree': 1.0}"
+5,0.9972781207457749,0.0006571650806094125,54.927335341771446,"{'clf__subsample': 0.9, 'clf__n_estimators': 250, 'clf__min_child_weight': 10, 'clf__max_depth': 6, 'clf__learning_rate': 0.1, 'clf__colsample_bytree': 1.0}"
+6,0.997233395020126,0.0006056618001805262,49.79224419593811,"{'clf__subsample': 0.9, 'clf__n_estimators': 250, 'clf__min_child_weight': 10, 'clf__max_depth': 6, 'clf__learning_rate': 0.15, 'clf__colsample_bytree': 1.0}"
+7,0.997220982393792,0.00034377578864458545,51.12077450752258,"{'clf__subsample': 0.9, 'clf__n_estimators': 250, 'clf__min_child_weight': 10, 'clf__max_depth': 10, 'clf__learning_rate': 0.15, 'clf__colsample_bytree': 0.8}"
+8,0.9972017668435434,0.0006033315163533943,65.27926095326741,"{'clf__subsample': 0.7, 'clf__n_estimators': 350, 'clf__min_child_weight': 1, 'clf__max_depth': 4, 'clf__learning_rate': 0.15, 'clf__colsample_bytree': 0.7}"
+9,0.9971512576998321,0.0005016919437108629,67.80113983154297,"{'clf__subsample': 0.8, 'clf__n_estimators': 350, 'clf__min_child_weight': 10, 'clf__max_depth': 10, 'clf__learning_rate': 0.15, 'clf__colsample_bytree': 1.0}"
+10,0.9970856894642172,0.0007083585773235576,30.982253313064575,"{'clf__subsample': 0.7, 'clf__n_estimators': 150, 'clf__min_child_weight': 10, 'clf__max_depth': 8, 'clf__learning_rate': 0.05, 'clf__colsample_bytree': 1.0}"

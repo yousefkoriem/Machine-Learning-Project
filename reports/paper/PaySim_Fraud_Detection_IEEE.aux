@@ -7,11 +7,11 @@
 \citation{lopezrojas2016paysim}
 \citation{chawla2002smote}
 \citation{lemaitre2017imblearn}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{1}{section.2}\protected@file@percent }
 \citation{breiman2001rf}
 \citation{chen2016xgboost}
 \citation{ke2017lightgbm}
-\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{1}{section.2}\protected@file@percent }
 \citation{chen2004brf}
 \citation{saito2015prc}
 \citation{lundberg2017shap}
@@ -23,8 +23,6 @@
 \newlabel{fig:fraud_by_type}{{1}{2}{Fraudulent transaction count and fraud rate (\%) by transaction type in PaySim1. Fraud occurs exclusively in \texttt {CASH\_OUT} and \texttt {TRANSFER}}{figure.1}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Balance anomaly and leakage indicator rates (\%) comparing legitimate and fraudulent transactions.}}{2}{figure.2}\protected@file@percent }
 \newlabel{fig:balance_leakage}{{2}{2}{Balance anomaly and leakage indicator rates (\%) comparing legitimate and fraudulent transactions}{figure.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {IV}Methodology}{2}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Leakage-Safe Preprocessing and Feature Engineering}{2}{subsection.4.1}\protected@file@percent }
 \citation{lemaitre2017imblearn}
 \citation{lundberg2017shap}
 \citation{breiman2001rf}
@@ -32,15 +30,26 @@
 \citation{chen2016xgboost}
 \citation{ke2017lightgbm}
 \citation{pedregosa2011sklearn}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Methodology}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Leakage-Safe Preprocessing and Feature Engineering}{3}{subsection.4.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Data Splitting and In-Fold Resampling}{3}{subsection.4.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Calibration, Threshold Optimization, and Explainability}{3}{subsection.4.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {V}Experimental Setup}{3}{section.5}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Symmetric Experimental Matrix (E1--E16)}}{3}{table.2}\protected@file@percent }
-\newlabel{tab:exp_matrix}{{II}{3}{Symmetric Experimental Matrix (E1--E16)}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Five-fold stratified CV comparison of PR-AUC, F1-score, Recall, and Precision across all 16 configurations (error bars denote $\pm $1 SD).}}{3}{figure.3}\protected@file@percent }
+\newlabel{fig:cv_comparison}{{3}{3}{Five-fold stratified CV comparison of PR-AUC, F1-score, Recall, and Precision across all 16 configurations (error bars denote $\pm $1 SD)}{figure.3}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VI}Results and Discussion}{3}{section.6}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Five-Fold Stratified Cross-Validation Comparison (E1--E16)}{3}{subsection.6.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Calibration, Threshold Sensitivity, and Final Test Evaluation}{3}{subsection.6.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Explainability and Streamlit Deployment}{3}{subsection.6.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Five-Fold Stratified Cross-Validation Results Across All 16 Configurations (Sorted by PR-AUC)}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:cv_results}{{II}{4}{Five-Fold Stratified Cross-Validation Results Across All 16 Configurations (Sorted by PR-AUC)}{table.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Validation Probability Calibration Comparison (Tuned E10)}}{4}{table.3}\protected@file@percent }
+\newlabel{tab:calibration}{{III}{4}{Validation Probability Calibration Comparison (Tuned E10)}{table.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Hyperparameter Tuning, Calibration, and Threshold Optimization}{4}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Held-Out 20\% Test Set Evaluation}{4}{subsection.6.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Precision, Recall, F1-score, and False Positive Rate (\%) across decision thresholds for the calibrated winning model.}}{4}{figure.4}\protected@file@percent }
+\newlabel{fig:threshold}{{4}{4}{Precision, Recall, F1-score, and False Positive Rate (\%) across decision thresholds for the calibrated winning model}{figure.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Untouched 20\% Held-Out Test Set Performance (1,272,524 Rows)}}{4}{table.4}\protected@file@percent }
+\newlabel{tab:final_test}{{IV}{4}{Untouched 20\% Held-Out Test Set Performance (1,272,524 Rows)}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Explainability and Streamlit Deployment}{4}{subsection.6.4}\protected@file@percent }
 \bibstyle{IEEEtran}
 \bibdata{references}
 \bibcite{lopezrojas2016paysim}{1}
@@ -53,10 +62,10 @@
 \bibcite{chen2004brf}{8}
 \bibcite{lundberg2017shap}{9}
 \bibcite{pedregosa2011sklearn}{10}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Five-Fold Stratified Cross-Validation Results Across E1--E16 (Populate from \texttt  {experiment\_comparison.csv})}}{4}{table.3}\protected@file@percent }
-\newlabel{tab:cv_results}{{III}{4}{Five-Fold Stratified Cross-Validation Results Across E1--E16 (Populate from \texttt {experiment\_comparison.csv})}{table.3}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Held-Out 20\% Test Set Performance (Populate from \texttt  {final\_test\_metrics.csv})}}{4}{table.4}\protected@file@percent }
-\newlabel{tab:final_test}{{IV}{4}{Held-Out 20\% Test Set Performance (Populate from \texttt {final\_test\_metrics.csv})}{table.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion and Future Work}{4}{section.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{References}{4}{section*.1}\protected@file@percent }
-\gdef \@abspage@last{4}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Final held-out 20\% test set evaluation: PR curve, ROC curve, confusion matrix at optimal threshold 0.33, and predicted probability distribution.}}{5}{figure.5}\protected@file@percent }
+\newlabel{fig:final_test}{{5}{5}{Final held-out 20\% test set evaluation: PR curve, ROC curve, confusion matrix at optimal threshold 0.33, and predicted probability distribution}{figure.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion and Future Work}{5}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{5}{section*.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Global SHAP beeswarm plot illustrating how pre-transaction features drive predicted fraud risk.}}{5}{figure.6}\protected@file@percent }
+\newlabel{fig:shap}{{6}{5}{Global SHAP beeswarm plot illustrating how pre-transaction features drive predicted fraud risk}{figure.6}{}}
+\gdef \@abspage@last{5}
