@@ -21,6 +21,13 @@ section[data-testid="stSidebar"] .stSlider label,
 section[data-testid="stSidebar"] .stCaption {
     color: #cbd5e1 !important;
 }
+section[data-testid="stSidebar"] code {
+    background-color: rgba(15, 23, 42, 0.65) !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 5px;
+    padding: 0.1rem 0.35rem;
+}
 
 /* Colorful gradient hero banner */
 .hero-banner {
@@ -157,7 +164,7 @@ def render_hero(title: str, subtitle: str) -> None:
 def render_team_cards() -> None:
     """Render colorful research team member cards."""
     members = [
-        ("Yousef Khaled", "ID: 230399", "#6366f1"),
+        ("Yousef Koriem (Khaled)", "ID: 230399", "#6366f1"),
         ("Ahmed Maher", "ID: 230429", "#ec4899"),
         ("Yousef Rady", "ID: 230400", "#10b981"),
         ("Ahmed Badawy", "Pre-master", "#f59e0b"),

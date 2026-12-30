@@ -143,7 +143,13 @@ def plot_local_shap(shap_df: pd.DataFrame, top_n: int = 12) -> go.Figure:
         hover_data=["value"],
         title=f"Top {top_n} Local SHAP Feature Drivers",
     )
-    fig.update_layout(height=440, xaxis_title="SHAP Value (Impact on Fraud Log-Odds)", yaxis_title="Feature", **CHART_LAYOUT)
+    fig.update_layout(
+        height=440,
+        xaxis_title="SHAP Value (Impact on Fraud Log-Odds)",
+        yaxis_title="Feature",
+        margin=dict(l=20, r=80, t=55, b=20),
+        **CHART_LAYOUT,
+    )
     return fig
 
 
@@ -161,8 +167,15 @@ def plot_global_importance(imp_df: pd.DataFrame, col: str = "perm_importance_mea
         text=sorted_df[plot_col].map(lambda v: f"{v:.4f}"),
         title=f"Global Feature Importance ({plot_col.replace('_', ' ').title()})",
     )
-    fig.update_traces(textposition="outside")
-    fig.update_layout(height=520, xaxis_title="Importance", yaxis_title="Feature", coloraxis_showscale=False, **CHART_LAYOUT)
+    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_layout(
+        height=520,
+        xaxis_title="Importance",
+        yaxis_title="Feature",
+        coloraxis_showscale=False,
+        margin=dict(l=20, r=90, t=55, b=20),
+        **CHART_LAYOUT,
+    )
     return fig
 
 

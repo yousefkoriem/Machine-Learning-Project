@@ -32,3 +32,10 @@ data/processed/*
 *.log
 .DS_Store
 Thumbs.db
+
+# LaTeX build artifacts
+reports/paper/*.aux
+reports/paper/*.bbl
+reports/paper/*.blg
+reports/paper/*.out
+reports/paper/*.log
