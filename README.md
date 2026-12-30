@@ -2,7 +2,7 @@
 
 <p align="left">
   <a href="https://machine-learning-project-cs-t1.streamlit.app/"><img src="https://img.shields.io/badge/Live_App-Streamlit-ff4b4b?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit App" /></a>
-  <a href="https://yousefkoriem.github.io/Machine-Learning-Project/"><img src="https://img.shields.io/badge/Project_Pages-GitHub_Pages-222222?style=for-the-badge&logo=githubpages&logoColor=38bdf8" alt="GitHub Pages" /></a>
+  <a href="https://yousefkoriem.is-a.dev/Machine-Learning-Project/"><img src="https://img.shields.io/badge/Project_Pages-GitHub_Pages-222222?style=for-the-badge&logo=githubpages&logoColor=38bdf8" alt="GitHub Pages" /></a>
   <a href="reports/paper/PaySim_Fraud_Detection_IEEE.pdf"><img src="https://img.shields.io/badge/Paper-IEEE_PDF-00629b?style=for-the-badge&logo=ieee&logoColor=white" alt="IEEE Paper PDF" /></a>
   <img src="https://img.shields.io/badge/XGBoost_%7C_LightGBM-Tabular_ML-4f46e5?style=for-the-badge" alt="XGBoost & LightGBM" />
   <img src="https://img.shields.io/badge/SHAP-Explainable_AI-ec4899?style=for-the-badge" alt="SHAP" />
