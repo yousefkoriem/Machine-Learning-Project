@@ -164,7 +164,7 @@ def render_hero(title: str, subtitle: str) -> None:
 def render_team_cards() -> None:
     """Render colorful research team member cards."""
     members = [
-        ("Yousef Koriem (Khaled)", "ID: 230399", "#6366f1"),
+        ("Yousef Khaled", "ID: 230399", "#6366f1"),
         ("Ahmed Maher", "ID: 230429", "#ec4899"),
         ("Yousef Rady", "ID: 230400", "#10b981"),
         ("Ahmed Badawy", "Pre-master", "#f59e0b"),

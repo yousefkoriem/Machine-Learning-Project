@@ -2,10 +2,11 @@
 
 <p align="left">
   <a href="https://machine-learning-project-cs-t1.streamlit.app/"><img src="https://img.shields.io/badge/Live_App-Streamlit-ff4b4b?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit App" /></a>
+  <a href="https://yousefkoriem.github.io/Machine-Learning-Project/"><img src="https://img.shields.io/badge/Project_Pages-GitHub_Pages-222222?style=for-the-badge&logo=githubpages&logoColor=38bdf8" alt="GitHub Pages" /></a>
   <a href="reports/paper/PaySim_Fraud_Detection_IEEE.pdf"><img src="https://img.shields.io/badge/Paper-IEEE_PDF-00629b?style=for-the-badge&logo=ieee&logoColor=white" alt="IEEE Paper PDF" /></a>
   <img src="https://img.shields.io/badge/XGBoost_%7C_LightGBM-Tabular_ML-4f46e5?style=for-the-badge" alt="XGBoost & LightGBM" />
   <img src="https://img.shields.io/badge/SHAP-Explainable_AI-ec4899?style=for-the-badge" alt="SHAP" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge" alt="MIT License" /></a>
+  <a href="https://github.com/yousefkoriem/Machine-Learning-Project/blob/master/LICENSE"><img src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 An end-to-end **financial fraud detection** research and inference platform built on the **PaySim1** mobile money dataset. It evaluates **16 controlled experiments** across four model families and multiple class-imbalance handling techniques, pairs the evidence-selected calibrated **XGBoost + Random Oversampling** pipeline with **SHAP** explainability, and serves real-time and batch scoring in a 5-page **Streamlit** web application.
@@ -114,11 +115,11 @@ streamlit run app/streamlit_app.py
 
 | Name | Role / ID |
 | :--- | :---: |
-| **Yousef Koriem (Khaled)** | `230399` |
+| **Yousef Khaled** | `230399` |
 | **Ahmed Maher** | `230429` |
 | **Yousef Rady** | `230400` |
 | **Ahmed Badawy** | Pre-master |
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](https://github.com/yousefkoriem/Machine-Learning-Project/blob/master/LICENSE).

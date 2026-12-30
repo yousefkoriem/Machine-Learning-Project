@@ -1,0 +1,10 @@
+title: PaySim Financial Fraud Detection
+exclude:
+  - models
+  - data
+  - notebooks
+  - app
+  - uv.lock
+  - requirements.txt
+  - pyproject.toml
+  - main.py
